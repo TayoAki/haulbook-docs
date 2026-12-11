@@ -1,18 +1,18 @@
 //! Host modes: a page that runs WordCraft (as an `<iframe>`, or in its own document) opens
 //! documents in it and stores what it saves instead of the browser downloading. The messages and
 //! the two transports are `craft-web-host`'s (storytold/craft-libs), the same contract as the
-//! other Craft apps' bridges, with the `wordcraft:` prefix. This module is WordCraft's part of it.
+//! other Craft apps' bridges, with the `haulbook-docs:` prefix (HaulBook; upstream `wordcraft:`). This module is WordCraft's part of it.
 //!
 //! - `?host=parent` (an `<iframe>`, such as a Nextcloud app) talks to the same-origin parent over
 //!   `postMessage`; `data-host="page"` on the canvas (the page's own document, no iframe) uses
 //!   DOM `CustomEvent`s on the canvas instead. `?host=parent` wins when both are present. With no
 //!   parent, or a parent on another origin, there is no bridge: the normal app with downloads.
-//! - `wordcraft:ready` once the app is running and listening; send a file now. WordCraft reads
+//! - `haulbook-docs:ready` once the app is running and listening; send a file now. WordCraft reads
 //!   bytes, so it says `file: false` and a host sends `bytes`.
-//! - `wordcraft:open` (from the host): `{ name, bytes }`. It opens like a document picked with
+//! - `haulbook-docs:open` (from the host): `{ name, bytes }`. It opens like a document picked with
 //!   File › Open or dropped on the window; a file over [`MAX_OPEN_BYTES`] is refused before it is
 //!   copied.
-//! - `wordcraft:save` (to the host): `{ name, saveAs, bytes }` for every file WordCraft would
+//! - `haulbook-docs:save` (to the host): `{ name, saveAs, bytes }` for every file WordCraft would
 //!   otherwise download. The host stores it and reports failures itself. `saveAs` says whether
 //!   the file becomes the document's file:
 //!   - Save: `false`. It writes the opened file under its own name and format, as the desktop
@@ -23,7 +23,7 @@
 //!     is now that file; the next Save sends its name with `false`.
 //!   - Save As or Export to a format that doesn't (PDF, Markdown, plain text), Export as PDF and
 //!     Export Page as PNG: `false`. They are copies; the document's file stays the same.
-//! - `wordcraft:dirty` whenever unsaved changes appear or go away, `wordcraft:failed` when the
+//! - `haulbook-docs:dirty` whenever unsaved changes appear or go away, `haulbook-docs:failed` when the
 //!   app couldn't start.
 //!
 //! In both host modes the host sends the document to edit, so no sample opens, saves are handed
@@ -43,8 +43,8 @@ use craft::platform::open::{DroppedFile, IntakeSender};
 use craft::web_host::web::{FileData, Host, Message};
 use wordcraft_ui_egui::{Services, WordApp};
 
-/// The app id in the host messages (`wordcraft:ready`).
-const APP: &str = "wordcraft";
+/// The app id in the host messages (`haulbook-docs:ready`). HaulBook: renamed from `wordcraft`.
+const APP: &str = "haulbook-docs";
 
 /// The name a document gets when the host sent none (the crate says `document` for a blank name).
 const DEFAULT_NAME: &str = "Document.docx";
@@ -106,7 +106,7 @@ impl Bridge {
         self.host.post_save(&name, bytes, None, save_as)
     }
 
-    /// Hear `wordcraft:open` and queue the file like a dropped one.
+    /// Hear `haulbook-docs:open` and queue the file like a dropped one.
     fn listen(&self, intake: IntakeSender) {
         self.host.listen(move |message| {
             if let Message::Open { name, data } = message {
@@ -123,7 +123,7 @@ impl Bridge {
 fn deliver_open(intake: &IntakeSender, name: &str, data: &FileData) {
     let name = if name == "document" { DEFAULT_NAME } else { name }.to_string();
     let FileData::Bytes(array) = data else {
-        log::warn!("host file {name} came as a File; WordCraft reads bytes only; not opened");
+        log::warn!("host file {name} came as a File; HaulBook Docs reads bytes only; not opened");
         return;
     };
     if data.size() > MAX_OPEN_BYTES as f64 {

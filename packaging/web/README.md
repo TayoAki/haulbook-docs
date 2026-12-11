@@ -81,11 +81,11 @@ downloading them. The two sides talk `postMessage` with plain window messages th
 
 | Message | Direction | Fields |
 |---|---|---|
-| `wordcraft:ready` | app → page | `version`, `appVersion`: the app is running and listening; send a file now |
-| `wordcraft:open` | page → app | `name`, `bytes` (an `ArrayBuffer` or `Uint8Array`): open like File › Open |
-| `wordcraft:save` | app → page | `name`, `saveAs`, `bytes` (a transferred `ArrayBuffer`): every file the app would otherwise download (Save, Save As, Export as PDF, Export Page as PNG). The page stores it and reports failures itself. `saveAs` says whether the file becomes the document's file: `false` after Save (the page's own file, written under its name) and for exports that are only copies (PDF, Markdown, plain text); `true` after Save As and for exports to a format that keeps everything (.docx, .odt, .rtf), after which the next Save carries that name with `false` |
-| `wordcraft:dirty` | app → page | `dirty`: unsaved changes appeared or went away |
-| `wordcraft:failed` | app → page | `error`: the app couldn't start (no WebGPU or WebGL2, for example) |
+| `haulbook-docs:ready` | app → page | `version`, `appVersion`: the app is running and listening; send a file now |
+| `haulbook-docs:open` | page → app | `name`, `bytes` (an `ArrayBuffer` or `Uint8Array`): open like File › Open |
+| `haulbook-docs:save` | app → page | `name`, `saveAs`, `bytes` (a transferred `ArrayBuffer`): every file the app would otherwise download (Save, Save As, Export as PDF, Export Page as PNG). The page stores it and reports failures itself. `saveAs` says whether the file becomes the document's file: `false` after Save (the page's own file, written under its name) and for exports that are only copies (PDF, Markdown, plain text); `true` after Save As and for exports to a format that keeps everything (.docx, .odt, .rtf), after which the next Save carries that name with `false` |
+| `haulbook-docs:dirty` | app → page | `dirty`: unsaved changes appeared or went away |
+| `haulbook-docs:failed` | app → page | `error`: the app couldn't start (no WebGPU or WebGL2, for example) |
 
 In host mode the app opens no sample document, so the framing page should send the file to edit
 and guard leaving the page while changes are unsaved. `&author=` on the iframe's URL names the
@@ -104,13 +104,13 @@ the id the app looks up (`id="wordcraft_canvas"`).
 ```
 
 The page and the app then talk with DOM `CustomEvent`s on the canvas instead of `postMessage`.
-The app dispatches the same messages it would post to a parent — `wordcraft:ready`,
-`wordcraft:save`, `wordcraft:dirty`, `wordcraft:failed` — with the message fields (without the
+The app dispatches the same messages it would post to a parent — `haulbook-docs:ready`,
+`haulbook-docs:save`, `haulbook-docs:dirty`, `haulbook-docs:failed` — with the message fields (without the
 `type`) as the event's `detail`, and it opens a document when the page dispatches a
-`wordcraft:open` event with `detail: { name, bytes }`. Events do not bubble, so listen on the
+`haulbook-docs:open` event with `detail: { name, bytes }`. Events do not bubble, so listen on the
 canvas itself (two editors on one page can't hear each other).
 
-Add the listeners before `init`: the app announces itself with `wordcraft:ready` while `init` is
+Add the listeners before `init`: the app announces itself with `haulbook-docs:ready` while `init` is
 still running, and a file sent in reply would otherwise be missed.
 
 ```js
@@ -118,32 +118,32 @@ import init from "./wordcraft-web-<hash>.js"; // the wasm-bindgen glue shipped w
 
 const canvas = document.getElementById("wordcraft_canvas");
 
-canvas.addEventListener("wordcraft:ready", async () => {
+canvas.addEventListener("haulbook-docs:ready", async () => {
   // The app is listening; hand it a document now, if you have one.
   const bytes = await documentBytes(); // an ArrayBuffer or Uint8Array
-  canvas.dispatchEvent(new CustomEvent("wordcraft:open", {
+  canvas.dispatchEvent(new CustomEvent("haulbook-docs:open", {
     detail: { name: "Report.docx", bytes },
   }));
 });
 
 // Every file WordCraft would otherwise download (Save, Save As, Export as PDF) arrives here.
-canvas.addEventListener("wordcraft:save", (event) => {
+canvas.addEventListener("haulbook-docs:save", (event) => {
   const { name, saveAs, bytes } = event.detail; // bytes is an ArrayBuffer
   // Store the file under `name`; `saveAs` says whether it becomes the document's file.
   // Report your own errors.
   storeFile(name, bytes, saveAs);
 });
-canvas.addEventListener("wordcraft:dirty", (event) => {
+canvas.addEventListener("haulbook-docs:dirty", (event) => {
   unsaved = event.detail.dirty; // warn before leaving, as you like
 });
-canvas.addEventListener("wordcraft:failed", (event) => {
+canvas.addEventListener("haulbook-docs:failed", (event) => {
   showError(event.detail.error); // the app couldn't start
 });
 
 await init({ module_or_path: "./wordcraft-web-<hash>_bg.wasm" });
 ```
 
-- Saves are not downloads in this mode: the `bytes` in `wordcraft:save` hold the saved document,
+- Saves are not downloads in this mode: the `bytes` in `haulbook-docs:save` hold the saved document,
   and the host decides where the file goes.
 - `?author=` on the page's URL still names the user for new comments and tracked changes.
 - An unframed page that uses `?host=parent` keeps the normal app with downloads.
@@ -151,13 +151,13 @@ await init({ module_or_path: "./wordcraft-web-<hash>_bg.wasm" });
   present it takes precedence, so a same-origin framed page uses the parent bridge, while an
   unframed or cross-origin page gets no bridge and keeps normal downloads.
 
-The messages and both transports are the shared contract of [`craft-web-host`](https://github.com/storytold/craft-libs/tree/main/crates/web-host) (storytold/craft-libs#420), the same for every Craft app: its README lists every message, including `saved`, with the compatibility notes. In `wordcraft:ready`, `version` is the contract's (`"1"`) and `appVersion` is this app's release. WordCraft reads bytes, so a host sends `bytes`, not a `File`.
+The messages and both transports are the shared contract of [`craft-web-host`](https://github.com/storytold/craft-libs/tree/main/crates/web-host) (storytold/craft-libs#420), the same for every Craft app: its README lists every message, including `saved`, with the compatibility notes. In `haulbook-docs:ready`, `version` is the contract's (`"1"`) and `appVersion` is this app's release. WordCraft reads bytes, so a host sends `bytes`, not a `File`.
 
 ### Trust and limits
 
 - **Who is trusted.** In page host mode the page and WordCraft share one document, so any script on the page can drive the app: open files in it and receive what it saves. Use this mode only for a page you control. The iframe mode (`?host=parent`) answers only the parent window, on the page's own origin.
 - **Files from the host are untrusted input.** An opened file goes through the same reading as one picked with File ▸ Open or dropped on the window, with the same format limits; before it is copied into the app's memory, its size is checked against the host open limit (512 MiB) and a larger file is refused, and a name is cut to 255 characters.
-- **The event and message names are the interface.** `wordcraft:ready`, `wordcraft:open`, `wordcraft:save`, `wordcraft:dirty` and `wordcraft:failed`, and the fields they carry (the same as the `?host=parent` messages), stay stable; changing one is a breaking change.
+- **The event and message names are the interface.** `haulbook-docs:ready`, `haulbook-docs:open`, `haulbook-docs:save`, `haulbook-docs:dirty` and `haulbook-docs:failed`, and the fields they carry (the same as the `?host=parent` messages), stay stable; changing one is a breaking change.
 
 ### Driving it from the page (`window.wordcraft`)
 

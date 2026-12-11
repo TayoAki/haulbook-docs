@@ -34,7 +34,7 @@ pub use craft::control::agents::AgentFolders;
 /// The id the ArtCraft Launcher's app list names WordCraft by (its catalog id).
 pub const LAUNCHER_APP_ID: &str = "wordcraft";
 /// The app's name in messages and in its default agent folder.
-pub const APP_NAME: &str = "WordCraft";
+pub const APP_NAME: &str = "HaulBook Docs";
 /// The desktop app's file name beside the CLI (without `.exe`).
 const APP_EXE: &str = "wordcraft";
 
@@ -93,9 +93,9 @@ pub fn agents_allowed_now(connect_agents: bool) -> bool {
 /// suite's `AI-MCP` flag, otherwise File › Options › Agents.
 pub fn how_to_let_agents_in() -> &'static str {
     if agents::mcp_flag() {
-        "turn on AI agents in ArtCraft Launcher › Settings › AI agents"
+        "turn on AI agents in the HaulBook launcher › Settings › AI agents"
     } else {
-        "turn on File › Options › Agents › Let AI agents use this window in WordCraft"
+        "turn on File › Options › Agents › Let AI agents use this window in HaulBook Docs"
     }
 }
 
@@ -254,7 +254,7 @@ impl Backend for Live {
             Some(Route::Headless(_)) => "headless session (no window)".into(),
             None => {
                 let how = if agents::mcp_flag() {
-                    "AI agents are on in ArtCraft Launcher › Settings › AI agents"
+                    "AI agents are on in the HaulBook launcher › Settings › AI agents"
                 } else {
                     "File › Options › Agents lets AI agents use it"
                 };

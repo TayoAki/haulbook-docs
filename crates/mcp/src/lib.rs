@@ -26,7 +26,7 @@ use wordcraft_engine::Session;
 use wordcraft_engine::file_access::{self, AutomationRoots};
 
 /// Methods that need the desktop app.
-pub const NEEDS_APP: &str = "needs the open WordCraft window: turn on AI agents in ArtCraft Launcher › Settings › AI agents, open WordCraft, and use plain `wordcraft-cli mcp` (without --headless)";
+pub const NEEDS_APP: &str = "needs the open HaulBook Docs window: turn on AI agents in the HaulBook launcher › Settings › AI agents, open HaulBook Docs, and use plain `wordcraft-cli mcp` (without --headless)";
 
 /// An in-process session.
 pub struct Headless {

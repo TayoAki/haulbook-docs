@@ -14,10 +14,10 @@ use serde_json::{Value, json};
 use wordcraft_engine::{CmdError, Session};
 
 const USAGE: &str = "\
-wordcraft-cli — WordCraft from the command line
+haulbook-docs-cli — HaulBook Docs from the command line
 
 USAGE:
-  wordcraft-cli convert <in> <out> [--markup] [--update-fields] [--strict] [--format wordml2003|flatopc]
+  haulbook-docs-cli convert <in> <out> [--markup] [--update-fields] [--strict] [--format wordml2003|flatopc]
                                               convert between formats (docx, doc [read], pdf, odt, rtf, html, md, tex, txt, json, png,
                                               xml); --update-fields refreshes unlocked fields before saving
                                               (if protection blocks updates, they are skipped with a warning);
@@ -28,14 +28,14 @@ USAGE:
                                               --strict (pdf or png output only) writes nothing and exits 3
                                               if a character can't be drawn or a picture is missing or
                                               undecodable; the report is on stderr, with one JSON line
-  wordcraft-cli info <file>                   pages, words, paragraphs, properties (JSON)
-  wordcraft-cli text <file>                   plain text
-  wordcraft-cli inspect <file>                document structure (JSON)
-  wordcraft-cli render <file> <out.png> [--page N] [--scale S] [--strict]
+  haulbook-docs-cli info <file>                   pages, words, paragraphs, properties (JSON)
+  haulbook-docs-cli text <file>                   plain text
+  haulbook-docs-cli inspect <file>                document structure (JSON)
+  haulbook-docs-cli render <file> <out.png> [--page N] [--scale S] [--strict]
                                               --strict writes nothing and exits 3 if a character on the
                                               page can't be drawn or a picture is missing or undecodable
                                               (report on stderr, as for convert --strict)
-  wordcraft-cli run [--file F | --template T] [--script FILE|-] [--cmd 'id={json}' …]
+  haulbook-docs-cli run [--file F | --template T] [--script FILE|-] [--cmd 'id={json}' …]
                     [--save OUT …] [--page N] [--scale S] [--print] [--author NAME]
                                               run commands headlessly, then save (--author names
                                               who tracked changes and comments are by).
@@ -51,10 +51,10 @@ USAGE:
                                               make it active; later commands and the saves work on
                                               the active one; view.switchWindows lists the open
                                               documents and with {\"id\": N} makes one active
-  wordcraft-cli commands [--json]             list every command
-  wordcraft-cli parity [--markdown]           feature-catalog parity
-  wordcraft-cli validate <file> [--json]      structural integrity check (exit 0 pass, 1 fail, 2 incomplete, 3 usage/IO)
-  wordcraft-cli mcp --automation-read-root DIR --automation-write-root DIR [--headless]
+  haulbook-docs-cli commands [--json]             list every command
+  haulbook-docs-cli parity [--markdown]           feature-catalog parity
+  haulbook-docs-cli validate <file> [--json]      structural integrity check (exit 0 pass, 1 fail, 2 incomplete, 3 usage/IO)
+  haulbook-docs-cli mcp --automation-read-root DIR --automation-write-root DIR [--headless]
                     [--when-closed launch|headless|error] [--author NAME]
                                               MCP server on stdio. It needs both roots: the
                                               agent's commands read files (open, insert text or
@@ -63,25 +63,25 @@ USAGE:
                                               output…) only inside the write root, links followed;
                                               the same folder may be both. While File › Options ›
                                               Agents › Let AI agents use this window is on in
-                                              WordCraft and the roots are its agent folders, each
-                                              tool call goes to the open WordCraft window; while
-                                              WordCraft is closed, --when-closed or the Agents
+                                              HaulBook Docs and the roots are its agent folders, each
+                                              tool call goes to the open HaulBook Docs window; while
+                                              HaulBook Docs is closed, --when-closed or the Agents
                                               page's choice decides: open it, work without a
                                               window, or ask to open it. Otherwise, and with
                                               --headless, a headless session in the roots. With
-                                              the suite's AI-MCP flag, AI agents on in ArtCraft
-                                              Launcher › Settings › AI agents send calls to the
+                                              the suite's AI-MCP flag, AI agents on in the HaulBook
+                                              launcher › Settings › AI agents send calls to the
                                               window instead, with or without roots. --author
                                               names the author of a headless session's tracked
                                               changes and comments.
                                               --connect HOST:PORT is deprecated and ignored.
-  wordcraft-cli zotero <command> <file> [--cmd 'id={json}' …] [--save OUT] [--trace] [--port P]
+  haulbook-docs-cli zotero <command> <file> [--cmd 'id={json}' …] [--save OUT] [--trace] [--port P]
                                               run a Zotero command on a document (Zotero must be
                                               running): addEditCitation, addEditBibliography,
                                               addNote, refresh, removeCodes, setDocPrefs
                                               (--cmd runs first, e.g. --cmd caret.docEnd)
-  wordcraft-cli [<command>] -h | --help       this help
-  wordcraft-cli --version
+  haulbook-docs-cli [<command>] -h | --help       this help
+  haulbook-docs-cli --version
 
 A password-protected Word file is opened with --password PASS, --password-file PATH or the
 WORDCRAFT_PASSWORD environment variable; a password given on the command line is readable by
@@ -401,22 +401,22 @@ const MCP_NEEDS_ROOTS: &str = "mcp: give both --automation-read-root DIR and --a
 /// Why `mcp` won't start while the suite's AI-MCP flag is on but the launcher's switch keeps agents
 /// out of the window: without roots it would have no folders to work in.
 const MCP_NEEDS_ROOTS_OR_AGENTS: &str = "mcp: give both --automation-read-root DIR and --automation-write-root DIR, or \
-     turn on AI agents in ArtCraft Launcher › Settings › AI agents to work in WordCraft's open window and its agent folder";
+     turn on AI agents in the HaulBook launcher › Settings › AI agents to work in HaulBook Docs' open window and its agent folder";
 
 /// Why `mcp` won't start without the suite's AI-MCP flag and both roots (shared rule 18), whether or
 /// not the person lets agents use the window: the window takes the calls only from a CLI whose roots
 /// are its agent folders (RFC-0015 §6).
 const MCP_NEEDS_ROOTS_OR_CONSENT: &str = "mcp: give both --automation-read-root DIR and --automation-write-root DIR: an agent's \
      commands may read only inside the read root and write only inside the write root (the same folder may be both). To work in \
-     WordCraft's open window, turn on File › Options › Agents › Let AI agents use this window and give its agent folders \
-     (Documents/ArtCraft/Agents/WordCraft by default) as both roots";
+     HaulBook Docs' open window, turn on File › Options › Agents › Let AI agents use this window and give its agent folders \
+     (shown in File › Options › Agents) as both roots";
 
 /// `--connect HOST:PORT`, from before `mcp` found the window by itself: kept for one release,
 /// ignored with this note on stderr, then removed.
-const MCP_CONNECT_DEPRECATED: &str = "wordcraft-cli: --connect is deprecated and will be removed in the next release: \
-     `wordcraft-cli mcp` finds the open WordCraft window by itself while File › Options › Agents › Let AI agents \
+const MCP_CONNECT_DEPRECATED: &str = "haulbook-docs-cli: --connect is deprecated and will be removed in the next release: \
+     `haulbook-docs-cli mcp` finds the open HaulBook Docs window by itself while File › Options › Agents › Let AI agents \
      use this window is on and its roots are the window's agent folders (with the suite's AI-MCP flag: while AI agents \
-     are on in ArtCraft Launcher › Settings › AI agents). The address given is not used.";
+     are on in the HaulBook launcher › Settings › AI agents). The address given is not used.";
 
 const MCP_OPTIONS: &[OptionSpec] = &[
     OptionSpec { name: "--headless", takes_value: false },
@@ -593,11 +593,11 @@ fn refusal(s: &mut Session, e: wordcraft_engine::CmdError, markup: bool, page: O
         Ok(json) => {
             let mut text = String::new();
             for line in report_lines(&json) {
-                text += &format!("wordcraft-cli: {}\n", escape_peer(&line));
+                text += &format!("haulbook-docs-cli: {}\n", escape_peer(&line));
             }
             text + &json_line_safe(&json.to_string())
         }
-        Err(e) => format!("wordcraft-cli: strict: refused, and the report could not be made: {}", escape_text(&e, false)),
+        Err(e) => format!("haulbook-docs-cli: strict: refused, and the report could not be made: {}", escape_text(&e, false)),
     })
 }
 
@@ -622,7 +622,7 @@ fn report_lines(json: &Value) -> Vec<String> {
 fn update_fields(s: &mut Session) -> Result<(), Failure> {
     if let Err(e) = s.run("references.updateFields", &json!({})) {
         if matches!(e, CmdError::Disabled(_)) {
-            eprintln!("wordcraft-cli: warning: {e}");
+            eprintln!("haulbook-docs-cli: warning: {e}");
         } else {
             return Err(engine_error(e));
         }
@@ -736,7 +736,7 @@ fn report_run_result(id: &str, result: &Value, print: bool) -> Result<(), Failur
         return write_stdout(|o| writeln!(o, "{id}: {result}"));
     }
     if let Some(warning) = result.get("warning").and_then(Value::as_str) {
-        let _ = writeln!(std::io::stderr().lock(), "wordcraft-cli: warning: {}", escape_text(warning, false));
+        let _ = writeln!(std::io::stderr().lock(), "haulbook-docs-cli: warning: {}", escape_text(warning, false));
     }
     Ok(())
 }
@@ -969,7 +969,7 @@ fn run<S: AsRef<OsStr>>(args: &[S]) -> Result<(), Failure> {
             }
             Ok(())
         }
-        "--version" | "-V" => write_stdout(|o| writeln!(o, "wordcraft-cli {}", env!("CARGO_PKG_VERSION"))),
+        "--version" | "-V" => write_stdout(|o| writeln!(o, "haulbook-docs-cli {}", env!("CARGO_PKG_VERSION"))),
         "" | "help" | "--help" | "-h" => write_stdout(|o| write!(o, "{USAGE}")),
         other => Err(format!("unknown command `{other}`\n\n{USAGE}").into()),
     }
@@ -1000,7 +1000,7 @@ fn run_mcp(rest: &[String]) -> Result<(), Failure> {
         .is_some_and(|f| roots.as_deref().is_some_and(|r| wordcraft_mcp::live::same_folders(f, r.read_root(), r.write_root())));
     if let Some(folders) = window_folders.as_ref().filter(|_| !same_folders && roots.is_some()) {
         eprintln!(
-            "wordcraft-cli: the roots aren't WordCraft's agent folders (read {}, write {}), so tool calls go to a headless session in the roots; give those folders as the roots to work in the window",
+            "haulbook-docs-cli: the roots aren't HaulBook Docs's agent folders (read {}, write {}), so tool calls go to a headless session in the roots; give those folders as the roots to work in the window",
             show(folders.read.as_deref()),
             show(folders.write.as_deref())
         );
@@ -1010,12 +1010,12 @@ fn run_mcp(rest: &[String]) -> Result<(), Failure> {
             // Shared rule 18 (#7124): an agent entry point never runs unconfined. Every thread of this process,
             // not only the server's: nothing reaches past the roots.
             wordcraft_engine::file_access::confine_process(roots.clone());
-            eprintln!("wordcraft-cli: files confined: read root {}, write root {}", show(roots.read_root()), show(roots.write_root()));
+            eprintln!("haulbook-docs-cli: files confined: read root {}, write root {}", show(roots.read_root()), show(roots.write_root()));
             Box::new(headless_mcp(roots, author.as_deref())?)
         }
         McpPlan::Live(roots) => {
             let mut config = wordcraft_mcp::LiveConfig::installed()
-                .ok_or("mcp: can't find WordCraft's settings folder (no home folder; set WORDCRAFT_PROFILE_DIR)")?;
+                .ok_or("mcp: can't find HaulBook Docs's settings folder (no home folder; set WORDCRAFT_PROFILE_DIR)")?;
             if let Some(roots) = &roots {
                 config.read_root = roots.read_root().map(std::path::Path::to_path_buf);
                 config.write_root = roots.write_root().map(std::path::Path::to_path_buf);
@@ -1031,9 +1031,9 @@ fn run_mcp(rest: &[String]) -> Result<(), Failure> {
             config.when_closed = when_closed;
             config.author = author;
             config.launch = std::env::current_exe().ok().and_then(|exe| wordcraft_mcp::live::launcher(&exe));
-            let while_on = if flag { "AI agents are on in ArtCraft Launcher" } else { "File › Options › Agents lets AI agents use it" };
+            let while_on = if flag { "AI agents are on in the HaulBook launcher" } else { "File › Options › Agents lets AI agents use it" };
             eprintln!(
-                "wordcraft-cli: tool calls go to the open WordCraft window while {while_on}, otherwise to a headless session (read root {}, write root {}; none: WordCraft's agent folder)",
+                "haulbook-docs-cli: tool calls go to the open HaulBook Docs window while {while_on}, otherwise to a headless session (read root {}, write root {}; none: HaulBook Docs's agent folder)",
                 show(config.read_root.as_deref()),
                 show(config.write_root.as_deref())
             );
@@ -1114,7 +1114,7 @@ fn json_line_safe(json: &str) -> String {
 
 fn parity_markdown(p: &Value) -> String {
     let mut s = String::from(
-        "# WordCraft feature parity\n\nGenerated by `cargo xtask parity` (`wordcraft-cli parity --markdown`): the word-processor feature catalog (`crates/engine/src/catalog.rs`) compared with the live command registry.\n\n",
+        "# HaulBook Docs feature parity\n\nGenerated by `cargo xtask parity` (`wordcraft-cli parity --markdown`): the word-processor feature catalog (`crates/engine/src/catalog.rs`) compared with the live command registry.\n\n",
     );
     s += &format!(
         "**{} of {} catalog features have commands ({}%).**\n\n| Tab | Live | Total |\n|---|---|---|\n",
@@ -1154,19 +1154,19 @@ fn parity_markdown(p: &Value) -> String {
 /// file name that is not valid Unicode still reaches the validator.
 fn run_validate(file: Option<&Path>, rest: &[String]) -> Result<(), Failure> {
     if let Err(e) = validate_options("validate", rest, VALIDATE_OPTIONS) {
-        eprintln!("wordcraft-cli: {e}");
+        eprintln!("haulbook-docs-cli: {e}");
         return Err(Failure::Status(3));
     }
     let paths = positionals(rest, VALIDATE_OPTIONS);
     if paths.len() != 1 {
-        eprintln!("wordcraft-cli: validate takes exactly one file\n\n{USAGE}");
+        eprintln!("haulbook-docs-cli: validate takes exactly one file\n\n{USAGE}");
         return Err(Failure::Status(3));
     }
     let path = file.unwrap_or_else(|| Path::new(paths[0]));
     let report = match wordcraft_validate::validate_path(path) {
         Ok(report) => report,
         Err(e) => {
-            eprintln!("wordcraft-cli: {}: {e}", path.display());
+            eprintln!("haulbook-docs-cli: {}: {e}", path.display());
             return Err(Failure::Status(3));
         }
     };
@@ -1180,7 +1180,7 @@ fn run_validate(file: Option<&Path>, rest: &[String]) -> Result<(), Failure> {
         // A reader closing early must not turn a FAIL or INCOMPLETE verdict into PASS.
         Ok(()) | Err(Failure::StdoutClosed) => {}
         Err(error) => {
-            eprintln!("wordcraft-cli: {error}");
+            eprintln!("haulbook-docs-cli: {error}");
             return Err(Failure::Status(3));
         }
     }
@@ -1285,25 +1285,25 @@ fn main() -> ExitCode {
     wordcraft_engine::malloc_tuning::apply();
     let args: Vec<OsString> = std::env::args_os().skip(1).collect();
     if launcher_profile_flag(&args) {
-        eprintln!("wordcraft-cli: --launch-profile and --profile-root are the desktop app's Nightly bootstrap, not a CLI option");
+        eprintln!("haulbook-docs-cli: --launch-profile and --profile-root are the desktop app's Nightly bootstrap, not a CLI option");
         return ExitCode::from(2);
     }
     // The engine logs this, but the command line installs no logger, and it is where a
     // reproducible build runs.
     if let Some(problem) = wordcraft_engine::cmd::source_date_epoch_problem() {
-        eprintln!("wordcraft-cli: warning: {problem}");
+        eprintln!("haulbook-docs-cli: warning: {problem}");
     }
     // Language packs installed in the suite's font store are used; `proof.installPack` installs
     // only while the person has turned downloading on in the app.
     wordcraft_engine::packs::use_font_store(false);
     if let Some(source) = wordcraft_engine::packs::index_override() {
-        eprintln!("wordcraft-cli: Language packs come from a test source: {source}");
+        eprintln!("haulbook-docs-cli: Language packs come from a test source: {source}");
     }
     match run(&args) {
         Ok(()) | Err(Failure::StdoutClosed) => ExitCode::SUCCESS,
         Err(Failure::Status(code)) => ExitCode::from(code),
         Err(Failure::Error(e)) => {
-            eprintln!("wordcraft-cli: {e}");
+            eprintln!("haulbook-docs-cli: {e}");
             ExitCode::FAILURE
         }
         Err(Failure::Strict(report)) => {

@@ -4,7 +4,7 @@
 //! rules can match them. Without one the app id is empty.
 
 /// Matches the `.desktop` file and hicolor icon name, so Wayland docks pick up the icon.
-pub const APP_ID: &str = "ai.storyteller.wordcraft";
+pub const APP_ID: &str = "com.haulbook.docs";
 
 /// Immutable startup identity. The desktop selects it before any UI/runtime service is created.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -33,7 +33,7 @@ pub fn identity() -> LaunchIdentity {
 pub const fn id_for(identity: LaunchIdentity) -> &'static str {
     match identity {
         LaunchIdentity::Stable => APP_ID,
-        LaunchIdentity::NightlyV1 => "ai.storyteller.wordcraft.nightly-v1",
+        LaunchIdentity::NightlyV1 => "com.haulbook.docs.nightly-v1",
     }
 }
 
@@ -43,8 +43,8 @@ pub fn app_id() -> &'static str {
 
 pub const fn name_for(identity: LaunchIdentity) -> &'static str {
     match identity {
-        LaunchIdentity::Stable => "WordCraft",
-        LaunchIdentity::NightlyV1 => "WordCraft Nightly",
+        LaunchIdentity::Stable => "HaulBook Docs",
+        LaunchIdentity::NightlyV1 => "HaulBook Docs Nightly",
     }
 }
 
@@ -69,7 +69,7 @@ mod tests {
 
     #[test]
     fn the_channel_names_are_distinct_and_keep_the_stable_name() {
-        assert_eq!(name_for(LaunchIdentity::Stable), "WordCraft");
-        assert_eq!(name_for(LaunchIdentity::NightlyV1), "WordCraft Nightly");
+        assert_eq!(name_for(LaunchIdentity::Stable), "HaulBook Docs");
+        assert_eq!(name_for(LaunchIdentity::NightlyV1), "HaulBook Docs Nightly");
     }
 }

@@ -2404,7 +2404,7 @@ fn init_temp_git_repo(repo_root: &Path) {
 fn commit_test_git(repo_root: &Path, message: &str) {
     run_test_git(
         repo_root,
-        &["-c", "user.name=WordCraft Test", "-c", "user.email=test@wordcraft.invalid", "-c", "commit.gpgsign=false", "commit", "-m", message],
+        &["-c", "user.name=HaulBook Docs Test", "-c", "user.email=test@wordcraft.invalid", "-c", "commit.gpgsign=false", "commit", "-m", message],
     );
 }
 
@@ -2839,7 +2839,7 @@ fn mutation_temp_git_repo_ignores_developer_hooks() {
             let rejected = git_command(&raw_repo)
                 .args([
                     "-c",
-                    "user.name=WordCraft Test",
+                    "user.name=HaulBook Docs Test",
                     "-c",
                     "user.email=test@wordcraft.invalid",
                     "-c",
