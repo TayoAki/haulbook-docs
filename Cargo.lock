@@ -2161,7 +2161,6 @@ dependencies = [
 [[package]]
 name = "craft-theme"
 version = "0.1.0"
-source = "git+https://github.com/storytold/craft-libs?rev=21804e1e7e523b7d17d6ad6b80d401eee3e14320#21804e1e7e523b7d17d6ad6b80d401eee3e14320"
 dependencies = [
  "bitflags 2.13.2",
  "craft-tracked",
