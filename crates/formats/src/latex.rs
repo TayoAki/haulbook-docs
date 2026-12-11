@@ -21,5 +21,7 @@ pub fn parse(text: &str) -> craft_flow::Flow {
 }
 
 pub fn export(doc: &Document) -> Result<String, String> {
-    Ok(craft_latex::export(&to_shared(doc)?))
+    // HaulBook: the shared exporter's first line names the upstream app and its website.
+    let out = craft_latex::export(&to_shared(doc)?);
+    Ok(out.replacen("% Written by WordCraft (https://getartcraft.com/apps/wordcraft).\n", "% Written by HaulBook Docs.\n", 1))
 }
