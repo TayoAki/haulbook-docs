@@ -23,6 +23,8 @@ on top of upstream commit `56d7f3a`.
 - **Icons**: new original HaulBook SVG app icon (`assets/app-icon/wordcraft.svg`), with every
   PNG/ICO/ICNS in `assets/app-icon/` re-rendered from it (rsvg-convert + Pillow), replacing the
   upstream icon artwork.
+- **LaTeX export**: the first line of exported .tex files says "Written by HaulBook Docs" instead of naming WordCraft and getartcraft.com (`crates/formats/src/latex.rs`).
+- **Help ribbon**: the Discord and "Check for Updates…" buttons are removed.
 - **NOTICE / README**: NOTICE names HaulBook Docs as a modified version of WordCraft; README rewritten for
   HaulBook (upstream community/brand sections removed, build notes kept).
 - Not changed: packaging scripts other than the app-id rename (installers, metainfo and launcher
@@ -33,6 +35,7 @@ on top of upstream commit `56d7f3a`.
 
 ```
 M	ATTRIBUTION.md
+A	CHANGES-HAULBOOK.md
 M	NOTICE
 M	README.md
 M	apps/wordcraft-cli/src/main.rs
@@ -97,6 +100,7 @@ M	crates/engine/src/tests/typing.rs
 M	crates/engine/src/tests_typing.rs
 M	crates/engine/tests/it/odt_objects.rs
 M	crates/fonts/src/word.rs
+M	crates/formats/src/latex.rs
 M	crates/formats/src/tests.rs
 M	crates/layout/src/tests.rs
 M	crates/layout/src/tests/bidi.rs
